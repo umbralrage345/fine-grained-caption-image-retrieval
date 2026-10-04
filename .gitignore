@@ -1,0 +1,53 @@
+# Planning / LLM context docs — keep local
+project_plan_A_B_llm_context.md
+
+# Data, features, checkpoints — never commit
+data/
+features/
+checkpoints/
+*.npy
+*.h5
+*.hdf5
+
+# Raw images
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tiff
+
+# GloVe / large model files
+*.txt.gz
+glove*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Results (keep CSV and plots, but not large rank arrays)
+results/ranks/
+
+# Logs
+*.log
