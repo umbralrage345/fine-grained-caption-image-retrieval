@@ -1,22 +1,8 @@
+# L3 (optional): average of the local (L2) score and the global (G) score.
 run_name: l3_hybrid
-scorer: l3_hybrid
-dim: 256
-loss: infonce
-temperature: 0.05
-margin: 0.2
+scorer: hybrid
+loss: info_nce
 epochs: 25
 batch_size: 128
-lr: 5.0e-4
-embed_lr_mult: 0.1
-weight_decay: 1.0e-4
-grad_clip: 2.0
-dropout: 0.1
-seed: 42
-workers: 4
-in_memory: true
-data_dir: data
-features_dir: features
-checkpoint_dir: checkpoints
-results_dir: results
-train_limit: null
-val_limit: null
+lr: 0.0005
+temperature: 0.05
