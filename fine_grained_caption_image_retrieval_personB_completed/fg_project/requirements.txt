@@ -1,0 +1,7 @@
+torch
+numpy
+pyyaml
+matplotlib
+pillow
+gradio
+python-pptx

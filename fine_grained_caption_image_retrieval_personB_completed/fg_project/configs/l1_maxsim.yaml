@@ -1,0 +1,8 @@
+run_name: l1_maxsim
+model: l1
+loss: infonce
+temperature: 0.05
+epochs: 25
+batch_size: 128
+lr: 0.0005
+seed: 42
