@@ -1,0 +1,8 @@
+# L1: late interaction (word-to-region MaxSim), all words weighted equally.
+run_name: l1_maxsim
+scorer: late_plain
+loss: info_nce
+epochs: 25
+batch_size: 128
+lr: 0.0005
+temperature: 0.05

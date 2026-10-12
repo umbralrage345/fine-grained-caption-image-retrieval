@@ -1,0 +1,9 @@
+# G: global baseline. Same encoders as the local models, but both sides are
+# averaged into ONE vector each and compared with one cosine.
+run_name: g_global
+scorer: global
+loss: info_nce
+epochs: 25
+batch_size: 128
+lr: 0.0005
+temperature: 0.05

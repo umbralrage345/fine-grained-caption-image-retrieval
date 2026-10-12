@@ -1,0 +1,24 @@
+# Data and large artifacts: never commit these
+raw/
+data/
+features/
+checkpoints/
+*.npy
+*.pt
+*.zip
+*.jpg
+*.png
+!results/**/*.png
+!demo_assets/thumbs/*.jpg
+!demo_assets/*.npy
+!demo_assets/*.pt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Logs
+wandb/
