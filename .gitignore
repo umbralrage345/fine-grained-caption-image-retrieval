@@ -6,12 +6,12 @@ checkpoints/
 *.npy
 *.pt
 *.zip
+*.tar
+*.gz
 *.jpg
 *.png
 !results/**/*.png
 !demo_assets/thumbs/*.jpg
-!demo_assets/*.npy
-!demo_assets/*.pt
 
 # Python
 __pycache__/
@@ -19,6 +19,10 @@ __pycache__/
 .venv/
 .ipynb_checkpoints/
 .pytest_cache/
+
+# Internal IDE / temporary files
+.aicp/
+scratch/
 
 # Logs
 wandb/

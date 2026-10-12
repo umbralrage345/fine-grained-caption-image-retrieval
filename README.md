@@ -1,127 +1,154 @@
 # Fine-Grained Caption-Image Retrieval (word-to-region matching)
 
-Text-to-image retrieval on Flickr30k. Instead of comparing one average vector per sentence with one per image (the global baseline **G**), each word looks for its best-matching image region (7×7 grid = 49 regions) and a learned weight says how much each word matters (**L2**). **L1** is the same with equal word weights. Metric: Recall@1/5/10 on the 1,000 test images (5,000 captions as queries).
+Text-to-image retrieval on Flickr30k. Instead of comparing one average vector per sentence with one per image (the global baseline **G**), each word looks for its best-matching image region (7×7 grid = 49 regions) and a learned weight determines how much each word matters (**L2**). **L1** is the corresponding unweighted local model with uniform word weights. Evaluation is performed on the standard 1,000 Flickr30k test images (5,000 captions as queries).
 
-Problem statement taken from the paper "Neural Caption-Image Retrieval" (Qian & Lamberti, Stanford CS229); the implementation is our own.
-
-## Results (seed 42, 25 epochs, InfoNCE τ=0.05)
-
-### Text → Image retrieval
-
-| Model | R@1 | R@5 | R@10 | Mean rank | Median rank |
-|---|---|---|---|---|---|
-| G (global baseline) | 29.28 | 58.68 | 70.52 | 22.14 | 4 |
-| **L2 (ours)** | **29.72** | **59.82** | **72.66** | **20.16** | **3** |
-
-### Image → Text retrieval
-
-| Model | R@1 | R@5 | R@10 |
-|---|---|---|---|
-| G (global baseline) | 38.9 | 69.6 | 81.0 |
-| L2 (ours) | 27.7 | 63.0 | 75.9 |
-
-> L2 improves text→image retrieval consistently. Image→text favours G, likely because the global mean-pooling of word vectors aligns well with the 5-caption aggregation used in I2T ranking.
-
-### Text → Image R@10 by query type
-
-| Query type | G | L2 | Δ |
-|---|---|---|---|
-| Short (≤ 8 words) | 65.4 | 65.4 | 0.0 |
-| Long (≥ 12 words) | 72.6 | **76.3** | **+3.7** |
-| Multi-object | 70.7 | **74.8** | **+4.1** |
-| Spatial relations | 68.5 | **73.2** | **+4.7** |
-| Counting | 68.5 | **71.8** | **+3.3** |
-| All | 70.5 | 72.7 | +2.2 |
-
-**Key finding:** L2's gains are concentrated on hard, compositional queries (long, multi-object, spatial), consistent with hypothesis H2 — word-level attention matters most when the caption describes multiple things or relations.
+Problem formulation based on "Neural Caption-Image Retrieval" (Qian & Lamberti, Stanford CS229); model implementation, late interaction scoring, and training pipeline are our own.
 
 ---
 
-## Setup
+## Benchmark Results (seed 42, 25 epochs, InfoNCE τ=0.05)
+
+### Text → Image Retrieval (Primary Task)
+
+| Model | R@1 (%) | R@5 (%) | R@10 (%) | Mean Rank | Median Rank |
+|---|---:|---:|---:|---:|---:|
+| G (Global Baseline) | 29.28 | 58.68 | 70.52 | 22.14 | 4.0 |
+| **L2 (Weighted Local - Ours)** | **29.72** | **59.82** | **72.66** | **20.16** | **3.0** |
+| *Difference (L2 − G)* | *+0.44 pp* | *+1.14 pp* | *+2.14 pp* | *-1.98* | *-1.0* |
+
+### Image → Text Retrieval
+
+| Model | R@1 (%) | R@5 (%) | R@10 (%) |
+|---|---:|---:|---:|
+| **G (Global Baseline)** | **38.90** | **69.60** | **81.00** |
+| L2 (Weighted Local - Ours) | 27.70 | 63.00 | 75.90 |
+| *Difference (L2 − G)* | *-11.20 pp* | *-6.60 pp* | *-5.10 pp* |
+
+**Summed Recall:** G = **347.98** vs. L2 = **328.80**
+
+### Text → Image Recall@10 by Query Difficulty (5,000 Test Captions)
+
+| Query Category | Heuristic / Description | Captions ($N$) | G R@10 (%) | L2 R@10 (%) | Difference |
+|---|---|---:|---:|---:|---:|
+| **Short** | $\le 8$ words | 1,148 | 65.4 | 65.4 | 0.0 pp |
+| **Long** | $\ge 12$ words | 2,447 | 72.6 | **76.3** | **+3.7 pp** |
+| **Multi-Object** | Contains *and*, *with*, *while*, *next to*, *holding* | 2,329 | 70.7 | **74.8** | **+4.1 pp** |
+| **Spatial** | Contains *next to*, *behind*, *under*, *in front of*, etc. | 619 | 68.5 | **73.2** | **+4.7 pp** |
+| **Counting** | Contains number words (*two*, *group*, *pair*, etc.) | 1,364 | 68.5 | **71.8** | **+3.3 pp** |
+| **All Captions** | Full test split | 5,000 | 70.5 | **72.7** | **+2.2 pp** |
+
+**Scientific Takeaway:** L2's retrieval gains are concentrated on compositional, multi-entity captions (+4.7 pp on spatial, +4.1 pp on multi-object). On simple, short captions (≤ 8 words), global sentence vectors already capture the single concept cleanly (0.0 pp delta). Because L1 lacks a verified real-data run, hypothesis H3 (learned vs. uniform weights) is reported as unverified.
+
+---
+
+## Repository Structure
+
+```
+.
+├── configs/             # Experiment configs (g_global, l1_maxsim, l2_weighted, l3_hybrid)
+├── demo/                # Review-day runbook & usage guides
+│   └── REVIEW_DAY_RUNBOOK.md
+├── demo_assets/         # Compact demo metadata & thumbnails
+│   ├── gallery.json     # Test image filenames and reference captions (1,000 entries)
+│   ├── vocab.json       # Vocabulary token-to-id mapping (7,415 tokens)
+│   └── thumbs/          # 1,000 real Flickr30k test thumbnails (256x256 RGB JPEG)
+├── presentation/        # Project defense presentation deliverables
+│   ├── Fine_Grained_Retrieval_Final.pptx   # Final 19-slide presentation
+│   ├── RESULTS_REFERENCE.md               # Exact verified metric reference sheet
+│   └── SPEAKER_NOTES.md                   # 6-minute presentation script & Q&A defenses
+├── results/             # Genuine experimental results & training logs
+│   ├── buckets.csv      # Query-difficulty Recall@10 breakdown
+│   ├── results.csv      # Test & validation retrieval metrics
+│   └── logs/            # Epoch-by-epoch training logs
+├── scripts/             # Reproducibility & verification tools
+│   ├── audit_provenance.py       # Checkpoint & gallery alignment auditor
+│   ├── fetch_test_thumbnails.py  # Utility to download 1,000 test thumbnails from HF
+│   ├── make_demo_assets.py       # Packages trained models into demo assets
+│   ├── make_fake_data.py         # Generates synthetic data for pipeline smoke-tests
+│   └── verify_all.py             # Full automated integrity verification suite
+├── src/                 # Core model & pipeline implementation
+│   ├── buckets.py       # Query tagging & difficulty bucket analysis
+│   ├── data.py          # Flickr30k dataset loading, tokenization, & GloVe embedding
+│   ├── evaluate.py      # Chunked score matrix computation & rank evaluation
+│   ├── features.py      # ResNet-50 layer-4 (7x7 -> 49x2048) feature extractor
+│   ├── losses.py        # Symmetric InfoNCE & VSE++ ranking losses
+│   ├── models.py        # ImageHead, TextEncoder, GlobalScorer, LateInteraction
+│   ├── train.py         # AdamW trainer with validation checkpoint selection
+│   └── viz.py           # Word-to-region 7x7 similarity heatmap generator
+├── CONTRIBUTIONS.md     # Author contributions & AI disclosure
+├── README.md            # Project documentation & benchmark results
+└── requirements.txt     # Python dependencies
+```
+
+---
+
+## Setup & Quick Start
 
 ```bash
+# Clone repository
+git clone https://github.com/umbralrage345/fine-grained-caption-image-retrieval.git
+cd fine-grained-caption-image-retrieval
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-## Run the live demo (laptop, CPU only — no dataset needed)
+---
+
+## Running the Live Demo (CPU-Only)
+
+The demo runs locally in ~5 seconds on standard laptop hardware using the precomputed test gallery assets and real 256×256 Flickr30k photographs.
 
 ```bash
-python app.py                                        # opens Gradio web page
-python app.py --cli "a man riding a bike"            # terminal-only
-python app.py --cli "two dogs playing in the snow"
+# Launch interactive Gradio web interface (http://127.0.0.1:7860)
+python app.py
+
+# Or run terminal CLI query
+python app.py --cli "a man riding a bicycle"
+python app.py --cli "two people standing next to a car"
+python app.py --cli "a dog running through the grass"
 ```
 
-The demo compares G and L2 side-by-side and shows the word-to-region heatmap for L2's top result. It starts in ~10 seconds using precomputed `demo_assets/`.
+> **Note on Model Weights:** The demo uses precomputed gallery embeddings (`g_global_gallery.npy`, `l2_weighted_gallery.npy`) and trained checkpoints (`g_global.pt`, `l2_weighted.pt`) in `demo_assets/`. Because binary models (~25 MB each) exceed standard lightweight repository guidelines, they are distributed alongside training checkpoints in our Kaggle dataset release.
 
-## Evaluator self-check (no data needed)
+---
+
+## Evaluation & Integrity Checks
 
 ```bash
+# 1. Self-contained evaluator sanity check (verifies mathematical rank logic)
 python -m src.evaluate --sanity
-# Expected: random scores → R@10 ≈ 1%, perfect scores → R@1/10 = 100%
+
+# 2. Automated repository integrity suite
+python scripts/verify_all.py
+
+# 3. Checkpoint provenance and alignment audit
+python scripts/audit_provenance.py
 ```
 
-## Pipeline
+---
 
-1. Preprocess captions (vocab, ids, masks, GloVe matrix): run in Kaggle notebook, output in `data/`.
-2. Extract frozen ResNet-50 region features: output in `features/` (shape N × 49 × 2048, float16).
-3. Train G / L1 / L2 (`src/train.py`), evaluate on val and test (`src/evaluate.py`).
-4. Analyse by query difficulty (`src/buckets.py`).
-5. Package demo assets (`scripts/make_demo_assets.py`) and run the demo (`app.py`).
+## Training on Kaggle (GPU)
 
-## Data layout
-
-```
-data/      {train,val,test}_captions.npy  (5N, 32) int64
-           {train,val,test}_masks.npy     (5N, 32) bool
-           {train,val,test}_images.json
-           {train,val,test}_captions.json
-           vocab.json    glove_matrix.npy (V, 300)
-features/  {train,val,test}_regions.npy  (N, 49, 2048) float16
-```
-
-Caption `c` belongs to image `c // 5` (Karpathy convention).
-
-## Train on Kaggle (GPU on, Internet on)
+To reproduce the 25-epoch training runs from scratch:
 
 ```bash
-git clone https://github.com/umbralrage345/fine-grained-caption-image-retrieval.git
-cd fine-grained-caption-image-retrieval
-pip install -q gradio            # everything else is preinstalled on Kaggle
+# Set dataset directories (Kaggle environment)
+DATA=/kaggle/working/data
+FEATS=/kaggle/working/features
 
-# Paths of the attached archive dataset
-D=/kaggle/input/<your-dataset>/data
-F=/kaggle/input/<your-dataset>/features
+# Global baseline
+python -m src.train --config configs/g_global.yaml --data_dir $DATA --feat_dir $FEATS
 
-python -m src.evaluate --sanity
-# Overfit debug (loss must approach 0)
-python -m src.train --config configs/l2_weighted.yaml --data_dir $D --feat_dir $F --overfit 100
-# Full runs
-python -m src.train --config configs/g_global.yaml    --data_dir $D --feat_dir $F
-python -m src.train --config configs/l2_weighted.yaml --data_dir $D --feat_dir $F
-python -m src.train --config configs/l1_maxsim.yaml   --data_dir $D --feat_dir $F   # optional
-# Bucket analysis
-python -m src.buckets --runs g_global l2_weighted --split test --data_dir $D
+# L2 Late Interaction model
+python -m src.train --config configs/l2_weighted.yaml --data_dir $DATA --feat_dir $FEATS
+
+# Query-difficulty bucket analysis
+python -m src.buckets --runs g_global l2_weighted --split test --data_dir $DATA
 ```
 
-## Build demo assets (Kaggle — needs the raw images)
+---
 
-```bash
-python scripts/make_demo_assets.py \
-    --runs g_global l2_weighted \
-    --data_dir $D --feat_dir $F \
-    --images_dir /kaggle/input/datasets/hsankesara/flickr-image-dataset/flickr30k_images/flickr30k_images
-```
+## Team & Attribution
 
-Download `demo_assets/` from Kaggle output into the repo root on your laptop.
-
-## Test the code without any real data
-
-```bash
-python scripts/make_fake_data.py --out_dir data_fake --feat_dir features_fake
-python -m src.train --config configs/l2_weighted.yaml \
-    --data_dir data_fake --feat_dir features_fake --epochs 5 --run_name fake_l2
-```
-
-## Team
-
-See [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md).
+See [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) for individual project work breakdown and academic disclosures.
