@@ -1,0 +1,13 @@
+run,bucket,R@10
+g_global,short,65.4
+g_global,long,72.6
+g_global,multi_object,70.7
+g_global,spatial,68.5
+g_global,counting,68.5
+g_global,all,70.5
+l2_weighted,short,65.4
+l2_weighted,long,76.3
+l2_weighted,multi_object,74.8
+l2_weighted,spatial,73.2
+l2_weighted,counting,71.8
+l2_weighted,all,72.7

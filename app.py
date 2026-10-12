@@ -39,12 +39,38 @@ class Retrieval:
             self.gallery[role] = torch.from_numpy(
                 np.load(self.assets / f"{run}_gallery.npy").astype(np.float32))
 
+    def has_real_thumb(self, i):
+        p = self.assets / "thumbs" / f"{i}.jpg"
+        return p.exists()
+
     def thumb(self, i):
         p = self.assets / "thumbs" / f"{i}.jpg"
         if p.exists():
             return Image.open(p).convert("RGB")
-        img = Image.new("RGB", (256, 256), (200, 200, 200))   # placeholder if no thumbnails
-        ImageDraw.Draw(img).text((10, 120), f"image {i}\n{self.gallery_meta[i]['file']}", fill=(0, 0, 0))
+        # Explicit diagnostic placeholder card when real image file is missing locally
+        img = Image.new("RGB", (256, 256), (230, 235, 245))
+        draw = ImageDraw.Draw(img)
+        meta = self.gallery_meta[i]
+        fn   = meta['file']
+        cap  = meta.get('caption', '')[:75]
+        # Header banner
+        draw.rectangle([0, 0, 255, 34], fill=(70, 90, 130))
+        draw.text((8, 8),  f"Test Gallery #{i}", fill=(255, 255, 255))
+        # Filename
+        draw.text((8, 42), f"File: {fn[:26]}", fill=(20, 20, 40))
+        # Caption preview
+        draw.text((8, 62), "Reference caption:", fill=(90, 90, 110))
+        mid = 32
+        spc = cap.rfind(' ', 0, mid + 5)
+        c1 = cap[:spc] if spc > 0 else cap[:30]
+        c2 = cap[len(c1):].strip()
+        draw.text((8, 80), f'"{c1}', fill=(30, 30, 60))
+        draw.text((8, 98), f'{c2[:32]}"', fill=(30, 30, 60))
+        # Diagnostic notice
+        draw.rectangle([8, 175, 248, 246], outline=(180, 180, 200), fill=(245, 245, 250))
+        draw.text((14, 182), "[Diagnostic Placeholder]", fill=(150, 40, 40))
+        draw.text((14, 200), "Local .jpg not in demo_assets/", fill=(80, 80, 90))
+        draw.text((14, 218), "Retrieval rank & score are real.", fill=(50, 100, 50))
         return img
 
     @torch.no_grad()
@@ -61,7 +87,12 @@ class Retrieval:
         model = self.models["main"]
         sims, w = word_region_sims(model, ids, mask, self.gallery["main"][image_idx])
         words = (simple_tokenize(query) or ["<unk>"])[:MAX_LEN]
+        has_real = self.has_real_thumb(image_idx)
         fig = heatmap_figure(self.thumb(image_idx), words, sims, w)
+        if not has_real:
+            fig.suptitle("[Diagnostic Notice] Coarse 7x7 spatial feature grid overlay over placeholder card.\n"
+                         "Real photograph not present locally; localization is on cached ResNet-50 features.",
+                         fontsize=9, color='darkred', y=0.03)
         fig.canvas.draw()
         img = Image.fromarray(np.asarray(fig.canvas.buffer_rgba())).convert("RGB")
         import matplotlib.pyplot as plt
