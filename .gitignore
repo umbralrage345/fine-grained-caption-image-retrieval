@@ -26,3 +26,6 @@ scratch/
 
 # Logs
 wandb/
+# Include compact assets required to run the demo
+!demo_assets/*.pt
+!demo_assets/*.npy
